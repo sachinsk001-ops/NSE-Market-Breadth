@@ -57,7 +57,15 @@ const SECTIONS = [
   {key:"industries", title:"Industries", draw:table},
 ];
 fetch("data.json?t=" + Date.now()).then(r => r.json()).then(data => {
-  document.getElementById("meta").textContent = `Nifty 500 (${data.stocks} stocks). Updated ${data.updated}.`;
+    const when = new Date(data.updated.replace(",", "").replace(" IST", " GMT+0530"));
+  const showAge = () => {
+    const mins = Math.max(0, Math.floor((Date.now() - when) / 60000));
+    const ago = mins < 60 ? `${mins} min` : mins < 1440 ? `${Math.floor(mins / 60)} hr ${mins % 60} min` : `${Math.floor(mins / 1440)} day(s)`;
+    const time = when.toLocaleString("en-IN", {timeZone:"Asia/Kolkata", day:"numeric", month:"short", hour:"numeric", minute:"2-digit"});
+    document.getElementById("meta").textContent = `Nifty 500 (${data.stocks} stocks). Last update ${ago} ago (${time} IST).`;
+  };
+  showAge();
+  setInterval(showAge, 60000); (${data.stocks} stocks). Updated ${data.updated}.`;
   SECTIONS.forEach(s => {
     const link = el("a", document.querySelector("nav"), s.title); link.href = "#" + s.key;
     const box = el("section", document.querySelector("main"));
