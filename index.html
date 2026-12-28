@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My market desk</title>
+<style>
+:root{color-scheme:light dark;--bg:#f5f7fa;--ink:#152033;--mute:#5d6a80;--line:#d5dce6;--a:#0b7a75;--b:#a15c00;--c:#5946b2}
+@media (prefers-color-scheme:dark){:root{--bg:#121a29;--ink:#e8edf5;--mute:#9aa7bd;--line:#2c3850;--a:#3cc7bd;--b:#f0a63a;--c:#a998ff}}
+body{margin:0 auto;max-width:960px;padding:20px;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans-serif}
+h1{margin:0;font-size:1.6rem}h2{margin:32px 0 8px;font-size:1.2rem;scroll-margin-top:50px}
+nav{position:sticky;top:0;background:var(--bg);padding:10px 0;border-bottom:1px solid var(--line);z-index:1}
+nav a{color:var(--ink);margin-right:18px}
+p{margin:0;color:var(--mute)}
+.box{position:relative;height:230px;margin-bottom:16px}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%}
+th,td{text-align:right;padding:6px 10px;border-bottom:1px solid var(--line)}
+th:first-child,td:first-child{text-align:left}
+</style>
+</head>
+<body>
+<h1>My market desk</h1>
+<p id="meta">Loading data…</p>
+<nav></nav>
+<main></main>
+<p>Prices delayed. Market information, not investment advice.</p>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script>
+const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const el = (tag, parent, text) => {
+  const e = parent.appendChild(document.createElement(tag));
+  if (text !== undefined) e.textContent = text;
+  return e;
+};
+function lineCharts(box, d) {
+  Object.entries(d.lines).forEach(([name, values], i) => {
+    el("p", box, `${name}: ${values.at(-1)}`);
+    const wrap = el("div", box); wrap.className = "box";
+    new Chart(el("canvas", wrap), {type:"line",
+      data:{labels:d.dates, datasets:[{data:values, borderColor:css(["--a","--b","--c"][i % 3]), borderWidth:2, pointRadius:0}]},
+      options:{maintainAspectRatio:false, animation:false, interaction:{mode:"index",intersect:false},
+        plugins:{legend:{display:false}},
+        scales:{x:{ticks:{maxTicksLimit:6,color:css("--mute")},grid:{display:false}},
+          y:{beginAtZero:true, ...(name.includes("%") && {max:100}), ticks:{color:css("--mute")},grid:{color:css("--line")}}}}});
+  });
+}
+function table(box, d) {
+  const wrap = el("div", box); wrap.className = "scroll";
+  const t = el("table", wrap), head = el("tr", t);
+  d.columns.forEach(c => el("th", head, c));
+  d.rows.forEach(row => { const tr = el("tr", t); row.forEach(v => el("td", tr, v)); });
+}
+// To add a section: add a function in build.py, then one line here.
+const SECTIONS = [
+  {key:"breadth", title:"Market breadth", draw:lineCharts},
+  {key:"highs_lows", title:"Highs and lows", draw:lineCharts},
+  {key:"industries", title:"Industries", draw:table},
+];
+fetch("data.json?t=" + Date.now()).then(r => r.json()).then(data => {
+  document.getElementById("meta").textContent = `Nifty 500 (${data.stocks} stocks). Updated ${data.updated}.`;
+  SECTIONS.forEach(s => {
+    const link = el("a", document.querySelector("nav"), s.title); link.href = "#" + s.key;
+    const box = el("section", document.querySelector("main"));
+    el("h2", box, s.title).id = s.key;
+    s.draw(box, data[s.key]);
+  });
+}).catch(() => document.getElementById("meta").textContent = "Could not load the data. Check the latest workflow run, then reload.");
+</script>
+</body>
+</html>
